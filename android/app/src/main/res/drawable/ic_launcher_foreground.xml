@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle translucent glass plate behind the monogram (inside 66dp safe zone) -->
+    <path
+        android:fillColor="#1AFFFFFF"
+        android:pathData="M34,26 L74,26 C78.42,26 82,29.58 82,34 L82,74 C82,78.42 78.42,82 74,82 L34,82 C29.58,82 26,78.42 26,74 L26,34 C26,29.58 29.58,26 34,26 Z" />
+
+    <!-- Top-lit frosted glass hairline rim -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M34,26.8 L74,26.8 C77.98,26.8 81.2,30.02 81.2,34 L81.2,74 C81.2,77.98 77.98,81.2 74,81.2 L34,81.2 C30.02,81.2 26.8,77.98 26.8,74 L26.8,34 C26.8,30.02 30.02,26.8 34,26.8 Z"
+        android:strokeWidth="1.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="81"
+                android:endY="81"
+                android:startX="27"
+                android:startY="27"
+                android:type="linear">
+                <item android:color="#78FFFFFF" android:offset="0.0" />
+                <item android:color="#2E7DD3FC" android:offset="0.55" />
+                <item android:color="#12FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Akafyn Geometric Apex 'A' — right descending blade (ice sheen) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M54,37 L70,70"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="70"
+                android:endY="70"
+                android:startX="54"
+                android:startY="37"
+                android:type="linear">
+                <item android:color="#FFFFFF" android:offset="0.0" />
+                <item android:color="#BAE6FD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Akafyn Geometric Apex 'A' — left ascending blade (pure crisp white) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M38,70 L54,37"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7.4" />
+
+    <!-- Ascending luminous sky-cyan financial pulse crossbar -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M45.5,61 L62.5,54.5"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="62.5"
+                android:endY="54.5"
+                android:startX="45.5"
+                android:startY="61"
+                android:type="linear">
+                <item android:color="#38BDF8" android:offset="0.0" />
+                <item android:color="#7DD3FC" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Focal growth spark dot centered at base -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,70 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="finanza_midnight_splash">#02113B</color>
+    <color name="finanza_blue_dark">#001F6B</color>
+    <color name="finanza_blue">#002ED0</color>
+    <color name="finanza_black">#001F6B</color>
+    <color name="finanza_surface">#F4F6FB</color>
+    <color name="finanza_orange">#FF6B00</color>
+    <color name="finanza_white">#FFFFFF</color>
+</resources>

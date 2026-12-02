@@ -1,0 +1,8 @@
+# Copia este archivo como local.properties (ignorado por Git)
+sdk.dir=D\:\\Herramientas\\Android
+
+# URL de desarrollo local (IP LAN de tu PC para probar en celular físico)
+finanza.api.url.dev=http://192.168.15.12:8080/api/v1/
+
+# URL HTTPS de producción en Render (reemplaza <tu-servicio> cuando Render esté Live)
+finanza.api.url.prod=https://<tu-servicio>.onrender.com/api/v1/

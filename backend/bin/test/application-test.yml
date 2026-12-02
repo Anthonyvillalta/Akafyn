@@ -1,0 +1,23 @@
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+finanza:
+  security:
+    jwt:
+      secret: FinanzaTestSecretKey2026ForAutomatedTestsMin32Bytes!
+      access-expiration-seconds: 300
+      refresh-expiration-seconds: 3600
+  mail:
+    enabled: false
+  storage:
+    receipts-dir: ./build/test-receipts
+
+logging:
+  level:
+    com.finanza: INFO
+    org.hibernate.SQL: WARN

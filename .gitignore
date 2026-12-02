@@ -1,0 +1,29 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android Local & Signing Secrets
+android/local.properties
+android/keystore.properties
+android/keystore/*.jks
+android/keystore/*.keystore
+android/**/*.apk
+android/**/*.aab
+
+# Backend Local Secrets & Storage
+backend/.env
+backend/storage/
+storage/
+docker/.env
+
+# OS
+.DS_Store
+Thumbs.db

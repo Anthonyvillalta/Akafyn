@@ -1,0 +1,67 @@
+# =============================================================================
+# Render Blueprint — Akafyn Backend (Spring Boot 3.4 + Kotlin + TiDB Cloud Serverless)
+# Conecta directamente a un clúster TiDB Cloud Serverless (MySQL 8.0 compatible,
+# puerto 4000, TLS VERIFY_IDENTITY) usando el esquema limpio `db/migration-tidb`.
+# =============================================================================
+services:
+  - type: web
+    name: akafyn-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    # Si usas plan Starter ($7/mes) o superior, descomenta el disco persistente
+    # para conservar los comprobantes adjuntos entre despliegues:
+    # disk:
+    #   name: akafyn-receipts
+    #   mountPath: /app/storage/receipts
+    #   sizeGB: 1
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: FLYWAY_LOCATIONS
+        value: classpath:db/migration-tidb
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: DB_HOST
+        value: gateway01.us-east-1.prod.aws.tidbcloud.com
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: finanza_db
+      - key: DB_USER
+        value: 3X42qevXqPEP9RJ.root
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_MODE
+        value: VERIFY_IDENTITY
+      - key: DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+        value: "true"
+      - key: DB_POOL_MAX_SIZE
+        value: "6"
+      - key: DB_POOL_MIN_IDLE
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRATION_SECONDS
+        value: "900"
+      - key: JWT_REFRESH_EXPIRATION_SECONDS
+        value: "2592000"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://akafyn-backend.onrender.com
+      - key: MAIL_ENABLED
+        value: "false"
+      - key: MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        value: ""
+      - key: MAIL_PASSWORD
+        value: ""
+      - key: MAIL_FROM
+        value: Akafyn <noreply@akafyn.app>
+      - key: FINANZA_RECEIPTS_DIR
+        value: /app/storage/receipts

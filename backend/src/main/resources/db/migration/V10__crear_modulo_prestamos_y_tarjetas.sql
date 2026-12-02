@@ -1,0 +1,130 @@
+-- ============================================================================
+-- V10: Módulo de Préstamos y Tarjetas de Crédito (compras en cuotas, pagos
+-- trazables en flujo de caja y simulador de impacto presupuestario).
+-- Motor: MySQL 8.0 (InnoDB, utf8mb4_unicode_ci)
+-- ============================================================================
+
+CREATE TABLE prestamos (
+    id                 BIGINT        NOT NULL AUTO_INCREMENT,
+    usuario_id         BIGINT        NOT NULL,
+    entidad            VARCHAR(80)   NOT NULL,
+    nombre             VARCHAR(120)  NOT NULL,
+    moneda             CHAR(3)       NOT NULL DEFAULT 'PEN',
+    monto_prestado     DECIMAL(19,4) NOT NULL,
+    total_cuotas       INT           NOT NULL,
+    cuotas_pagadas     INT           NOT NULL DEFAULT 0,
+    cuota_mensual      DECIMAL(19,4) NOT NULL,
+    tea                DECIMAL(7,4)  NULL,
+    dia_pago           INT           NOT NULL,
+    proxima_fecha_pago DATE          NOT NULL,
+    saldo_pendiente    DECIMAL(19,4) NOT NULL,
+    total_pagado       DECIMAL(19,4) NOT NULL DEFAULT 0.0000,
+    color_hex          CHAR(7)       NOT NULL DEFAULT '#0047BA',
+    notas              VARCHAR(255)  NULL,
+    estado             VARCHAR(20)   NOT NULL DEFAULT 'ACTIVE',
+    creado_en          DATETIME(6)   NOT NULL,
+    actualizado_en     DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_prestamos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    CONSTRAINT chk_prestamos_monto CHECK (monto_prestado > 0),
+    CONSTRAINT chk_prestamos_cuotas CHECK (total_cuotas >= 1 AND cuotas_pagadas >= 0 AND cuotas_pagadas <= total_cuotas),
+    CONSTRAINT chk_prestamos_cuota_mensual CHECK (cuota_mensual > 0),
+    CONSTRAINT chk_prestamos_dia_pago CHECK (dia_pago BETWEEN 1 AND 31),
+    CONSTRAINT chk_prestamos_saldo CHECK (saldo_pendiente >= 0 AND total_pagado >= 0),
+    CONSTRAINT chk_prestamos_estado CHECK (estado IN ('ACTIVE', 'PAID_OFF', 'PAUSED')),
+    INDEX idx_prestamos_usuario_estado (usuario_id, estado, proxima_fecha_pago)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE prestamo_pagos (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    prestamo_id    BIGINT        NOT NULL,
+    usuario_id     BIGINT        NOT NULL,
+    cuenta_id      BIGINT        NOT NULL,
+    transaccion_id BIGINT        NULL,
+    numero_cuota   INT           NULL,
+    tipo_pago      VARCHAR(25)   NOT NULL DEFAULT 'INSTALLMENT',
+    monto          DECIMAL(19,4) NOT NULL,
+    moneda         CHAR(3)       NOT NULL,
+    notas          VARCHAR(255)  NULL,
+    pagado_en      DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_prestamo_pagos_prestamo FOREIGN KEY (prestamo_id) REFERENCES prestamos (id) ON DELETE CASCADE,
+    CONSTRAINT fk_prestamo_pagos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    CONSTRAINT fk_prestamo_pagos_cuenta FOREIGN KEY (cuenta_id) REFERENCES cuentas (id),
+    CONSTRAINT fk_prestamo_pagos_tx FOREIGN KEY (transaccion_id) REFERENCES transacciones (id) ON DELETE SET NULL,
+    CONSTRAINT chk_prestamo_pagos_monto CHECK (monto > 0),
+    CONSTRAINT chk_prestamo_pagos_tipo CHECK (tipo_pago IN ('INSTALLMENT', 'EXTRA_AMORTIZATION', 'FULL_PAYOFF')),
+    INDEX idx_prestamo_pagos_prestamo (prestamo_id, pagado_en DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tarjetas_credito (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    usuario_id     BIGINT        NOT NULL,
+    emisor         VARCHAR(80)   NOT NULL,
+    nombre         VARCHAR(120)  NOT NULL,
+    ultimos_cuatro CHAR(4)       NULL,
+    moneda         CHAR(3)       NOT NULL DEFAULT 'PEN',
+    linea_credito  DECIMAL(19,4) NOT NULL,
+    deuda_actual   DECIMAL(19,4) NOT NULL DEFAULT 0.0000,
+    dia_cierre     INT           NOT NULL,
+    dia_pago       INT           NOT NULL,
+    tea            DECIMAL(7,4)  NULL,
+    color_hex      CHAR(7)       NOT NULL DEFAULT '#059669',
+    estado         VARCHAR(20)   NOT NULL DEFAULT 'ACTIVE',
+    creado_en      DATETIME(6)   NOT NULL,
+    actualizado_en DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_tarjetas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    CONSTRAINT chk_tarjetas_linea CHECK (linea_credito > 0),
+    CONSTRAINT chk_tarjetas_deuda CHECK (deuda_actual >= 0),
+    CONSTRAINT chk_tarjetas_cierre CHECK (dia_cierre BETWEEN 1 AND 31),
+    CONSTRAINT chk_tarjetas_pago CHECK (dia_pago BETWEEN 1 AND 31),
+    CONSTRAINT chk_tarjetas_estado CHECK (estado IN ('ACTIVE', 'INACTIVE')),
+    INDEX idx_tarjetas_usuario_estado (usuario_id, estado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tarjeta_compras (
+    id              BIGINT        NOT NULL AUTO_INCREMENT,
+    tarjeta_id      BIGINT        NOT NULL,
+    usuario_id      BIGINT        NOT NULL,
+    categoria_id    BIGINT        NULL,
+    comercio        VARCHAR(120)  NOT NULL,
+    descripcion     VARCHAR(200)  NOT NULL,
+    monto_total     DECIMAL(19,4) NOT NULL,
+    total_cuotas    INT           NOT NULL DEFAULT 1,
+    cuotas_pagadas  INT           NOT NULL DEFAULT 0,
+    cuota_mensual   DECIMAL(19,4) NOT NULL,
+    tea             DECIMAL(7,4)  NULL,
+    saldo_pendiente DECIMAL(19,4) NOT NULL,
+    fecha_compra    DATE          NOT NULL,
+    estado          VARCHAR(20)   NOT NULL DEFAULT 'ACTIVE',
+    notas           VARCHAR(255)  NULL,
+    creado_en       DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_tarjeta_compras_tarjeta FOREIGN KEY (tarjeta_id) REFERENCES tarjetas_credito (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tarjeta_compras_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tarjeta_compras_categoria FOREIGN KEY (categoria_id) REFERENCES categorias (id) ON DELETE SET NULL,
+    CONSTRAINT chk_tarjeta_compras_monto CHECK (monto_total > 0 AND cuota_mensual > 0 AND saldo_pendiente >= 0),
+    CONSTRAINT chk_tarjeta_compras_cuotas CHECK (total_cuotas BETWEEN 1 AND 48 AND cuotas_pagadas >= 0 AND cuotas_pagadas <= total_cuotas),
+    CONSTRAINT chk_tarjeta_compras_estado CHECK (estado IN ('ACTIVE', 'PAID_OFF')),
+    INDEX idx_tarjeta_compras_tarjeta_estado (tarjeta_id, estado, fecha_compra DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tarjeta_pagos (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    tarjeta_id     BIGINT        NOT NULL,
+    usuario_id     BIGINT        NOT NULL,
+    cuenta_id      BIGINT        NOT NULL,
+    transaccion_id BIGINT        NULL,
+    monto          DECIMAL(19,4) NOT NULL,
+    moneda         CHAR(3)       NOT NULL,
+    notas          VARCHAR(255)  NULL,
+    pagado_en      DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_tarjeta_pagos_tarjeta FOREIGN KEY (tarjeta_id) REFERENCES tarjetas_credito (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tarjeta_pagos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tarjeta_pagos_cuenta FOREIGN KEY (cuenta_id) REFERENCES cuentas (id),
+    CONSTRAINT fk_tarjeta_pagos_tx FOREIGN KEY (transaccion_id) REFERENCES transacciones (id) ON DELETE SET NULL,
+    CONSTRAINT chk_tarjeta_pagos_monto CHECK (monto > 0),
+    INDEX idx_tarjeta_pagos_tarjeta (tarjeta_id, pagado_en DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
