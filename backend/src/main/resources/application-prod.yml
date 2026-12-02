@@ -10,6 +10,8 @@ spring:
     locations: ${FLYWAY_LOCATIONS:classpath:db/migration-tidb}
   jpa:
     show-sql: false
+    hibernate:
+      ddl-auto: none
 
 springdoc:
   api-docs:

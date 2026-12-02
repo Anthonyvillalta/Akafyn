@@ -37,7 +37,7 @@ EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=prod \
     SERVER_PORT=8080 \
     FINANZA_RECEIPTS_DIR=/app/storage/receipts \
-    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0 -XX:InitialRAMPercentage=25.0 -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom"
+    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=60.0 -XX:InitialRAMPercentage=25.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
 
 HEALTHCHECK --interval=20s --timeout=5s --start-period=60s --retries=5 \
     CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-${SERVER_PORT:-8080}}/api/v1/health" || exit 1'

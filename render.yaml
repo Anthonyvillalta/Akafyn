@@ -19,6 +19,8 @@ services:
     #   mountPath: /app/storage/receipts
     #   sizeGB: 1
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: FLYWAY_LOCATIONS
@@ -50,7 +52,7 @@ services:
       - key: JWT_REFRESH_EXPIRATION_SECONDS
         value: "2592000"
       - key: CORS_ALLOWED_ORIGINS
-        value: https://akafyn-backend.onrender.com
+        value: https://akafyn-prod.onrender.com
       - key: MAIL_ENABLED
         value: "false"
       - key: MAIL_HOST
