@@ -9,6 +9,7 @@ import com.finanza.notification.dto.UnreadCountDto
 import com.finanza.notification.dto.UpdateNotificationPreferencesRequest
 import com.finanza.notification.service.AlertEvaluationService
 import com.finanza.notification.service.NotificationService
+import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.security.SecurityUtils
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -28,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController
 @Tag(name = "Notifications", description = "Bandeja de alertas financieras y preferencias")
 class NotificationController(
     private val notificationService: NotificationService,
-    private val alertEvaluationService: AlertEvaluationService
+    private val alertEvaluationService: AlertEvaluationService,
+    private val recurringAutoExecutionService: RecurringAutoExecutionService
 ) {
 
     @GetMapping
@@ -75,8 +77,12 @@ class NotificationController(
 
     @PostMapping("/check-alerts")
     @Operation(summary = "Evaluar pagos próximos y saldo negativo para el usuario actual")
-    fun checkAlertsNow(): ApiResponse<AlertCheckResultDto> = ApiResponse.ok(
-        alertEvaluationService.evaluateForUser(SecurityUtils.currentUserId()),
-        "Alertas verificadas correctamente"
-    )
+    fun checkAlertsNow(): ApiResponse<AlertCheckResultDto> {
+        val userId = SecurityUtils.currentUserId()
+        recurringAutoExecutionService.processDueForUser(userId)
+        return ApiResponse.ok(
+            alertEvaluationService.evaluateForUser(userId),
+            "Alertas verificadas correctamente"
+        )
+    }
 }

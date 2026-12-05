@@ -8,6 +8,7 @@ import com.finanza.account.service.AccountService
 import com.finanza.common.idempotency.IdempotencyService
 import com.finanza.common.response.ApiResponse
 import com.finanza.common.response.PageResponse
+import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.security.SecurityUtils
 import com.finanza.transaction.dto.TransactionDto
 import com.finanza.transaction.service.TransactionService
@@ -35,17 +36,22 @@ import org.springframework.web.bind.annotation.RestController
 class AccountController(
     private val accountService: AccountService,
     private val transactionService: TransactionService,
-    private val idempotencyService: IdempotencyService
+    private val idempotencyService: IdempotencyService,
+    private val recurringAutoExecutionService: RecurringAutoExecutionService
 ) {
 
     @GetMapping
     @Operation(summary = "Listar cuentas financieras del usuario con saldo consolidado")
     fun listAccounts(
         @RequestParam(defaultValue = "false") includeInactive: Boolean
-    ): ApiResponse<AccountsSummaryDto> = ApiResponse.ok(
-        accountService.listAccounts(SecurityUtils.currentUserId(), includeInactive),
-        "Cuentas financieras obtenidas"
-    )
+    ): ApiResponse<AccountsSummaryDto> {
+        val userId = SecurityUtils.currentUserId()
+        recurringAutoExecutionService.processDueForUser(userId)
+        return ApiResponse.ok(
+            accountService.listAccounts(userId, includeInactive),
+            "Cuentas financieras obtenidas"
+        )
+    }
 
     @PostMapping
     @Operation(summary = "Crear una cuenta financiera")

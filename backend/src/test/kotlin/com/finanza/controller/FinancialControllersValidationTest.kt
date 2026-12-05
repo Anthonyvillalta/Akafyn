@@ -7,6 +7,7 @@ import com.finanza.budget.controller.BudgetController
 import com.finanza.budget.service.BudgetService
 import com.finanza.common.exception.GlobalExceptionHandler
 import com.finanza.common.idempotency.IdempotencyService
+import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.config.CorsConfig
 import com.finanza.config.FinanzaProperties
 import com.finanza.config.JacksonConfig
@@ -60,6 +61,7 @@ class FinancialControllersValidationTest {
     @MockkBean private lateinit var transferService: TransferService
     @MockkBean private lateinit var budgetService: BudgetService
     @MockkBean private lateinit var idempotencyService: IdempotencyService
+    @MockkBean private lateinit var recurringAutoExecutionService: RecurringAutoExecutionService
     @MockkBean private lateinit var userRepository: UserRepository
     @MockkBean private lateinit var userDeviceRepository: UserDeviceRepository
 

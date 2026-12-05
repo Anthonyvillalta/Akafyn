@@ -3,6 +3,7 @@ package com.finanza.report.controller
 import com.finanza.category.entity.FlowType
 import com.finanza.common.response.ApiResponse
 import com.finanza.common.util.ReportPeriod
+import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.report.dto.CashFlowReportDto
 import com.finanza.report.dto.CategoryDistributionDto
 import com.finanza.report.dto.DashboardSummaryDto
@@ -27,7 +28,8 @@ import java.time.LocalDate
 @Tag(name = "Reports & Dashboard", description = "Dashboard financiero dinámico, estadísticas y exportación PDF/Excel")
 class ReportController(
     private val dashboardReportService: DashboardReportService,
-    private val reportExportService: ReportExportService
+    private val reportExportService: ReportExportService,
+    private val recurringAutoExecutionService: RecurringAutoExecutionService
 ) {
 
     @GetMapping("/dashboard")
@@ -36,10 +38,14 @@ class ReportController(
         @RequestParam(defaultValue = "THIS_MONTH") period: ReportPeriod,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) startDate: LocalDate?,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) endDate: LocalDate?
-    ): ApiResponse<DashboardSummaryDto> = ApiResponse.ok(
-        dashboardReportService.getDashboard(SecurityUtils.currentUserId(), period, startDate, endDate),
-        "Dashboard financiero obtenido"
-    )
+    ): ApiResponse<DashboardSummaryDto> {
+        val userId = SecurityUtils.currentUserId()
+        recurringAutoExecutionService.processDueForUser(userId)
+        return ApiResponse.ok(
+            dashboardReportService.getDashboard(userId, period, startDate, endDate),
+            "Dashboard financiero obtenido"
+        )
+    }
 
     @GetMapping("/income-expenses")
     @Operation(summary = "Comparación mensual o anual de ingresos y gastos")

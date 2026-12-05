@@ -11,6 +11,10 @@ interface RecurringTransactionRepository : JpaRepository<RecurringTransactionEnt
     fun findByUserIdOrderByActiveDescNextExecutionDateAsc(userId: Long): List<RecurringTransactionEntity>
     fun findByIdAndUserId(id: Long, userId: Long): RecurringTransactionEntity?
     fun findByActiveTrueAndNextExecutionDateLessThanEqual(date: LocalDate): List<RecurringTransactionEntity>
+    fun findByUserIdAndActiveTrueAndNextExecutionDateLessThanEqual(
+        userId: Long,
+        date: LocalDate
+    ): List<RecurringTransactionEntity>
     fun findByActiveTrueAndNextExecutionDateBetween(startDate: LocalDate, endDate: LocalDate): List<RecurringTransactionEntity>
 }
 

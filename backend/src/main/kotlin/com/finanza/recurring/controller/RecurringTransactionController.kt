@@ -5,6 +5,7 @@ import com.finanza.recurring.dto.CreateRecurringRequest
 import com.finanza.recurring.dto.ExecuteRecurringRequest
 import com.finanza.recurring.dto.RecurringTransactionDto
 import com.finanza.recurring.dto.UpdateRecurringRequest
+import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.recurring.service.RecurringTransactionService
 import com.finanza.security.SecurityUtils
 import io.swagger.v3.oas.annotations.Operation
@@ -26,13 +27,17 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/v1/recurring-transactions")
 @Tag(name = "Recurring Transactions", description = "Programación y control sin duplicidad de gastos/ingresos recurrentes")
 class RecurringTransactionController(
-    private val recurringService: RecurringTransactionService
+    private val recurringService: RecurringTransactionService,
+    private val recurringAutoExecutionService: RecurringAutoExecutionService
 ) {
 
     @GetMapping
     @Operation(summary = "Listar operaciones recurrentes")
-    fun list(): ApiResponse<List<RecurringTransactionDto>> =
-        ApiResponse.ok(recurringService.listRecurring(SecurityUtils.currentUserId()), "Recurrencias obtenidas")
+    fun list(): ApiResponse<List<RecurringTransactionDto>> {
+        val userId = SecurityUtils.currentUserId()
+        recurringAutoExecutionService.processDueForUser(userId)
+        return ApiResponse.ok(recurringService.listRecurring(userId), "Recurrencias obtenidas")
+    }
 
     @PostMapping
     @Operation(summary = "Crear operación recurrente diaria, semanal, mensual o anual")
