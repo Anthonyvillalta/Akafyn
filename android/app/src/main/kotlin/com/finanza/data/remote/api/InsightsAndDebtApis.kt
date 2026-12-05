@@ -2,6 +2,7 @@ package com.finanza.data.remote.api
 
 import com.finanza.core.network.ApiResponseDto
 import com.finanza.data.remote.dto.CreatePersonalDebtRequestDto
+import com.finanza.data.remote.dto.ExtendPersonalDebtRequestDto
 import com.finanza.data.remote.dto.FinancialCalendarProjectionDto
 import com.finanza.data.remote.dto.MonthlyInsightsDto
 import com.finanza.data.remote.dto.PersonalDebtDto
@@ -41,6 +42,12 @@ interface PersonalDebtApi {
     suspend fun recordPayment(
         @Path("id") id: Long,
         @Body request: RecordPersonalDebtPaymentRequestDto
+    ): Response<ApiResponseDto<PersonalDebtDto>>
+
+    @POST("personal-debts/{id}/extend")
+    suspend fun extendDebt(
+        @Path("id") id: Long,
+        @Body request: ExtendPersonalDebtRequestDto
     ): Response<ApiResponseDto<PersonalDebtDto>>
 
     @DELETE("personal-debts/{id}")

@@ -1,8 +1,12 @@
 package com.finanza.personaldebt.dto
 
 import com.finanza.personaldebt.entity.PersonalDebtDirection
+import com.finanza.personaldebt.entity.PersonalDebtInterestPeriod
 import com.finanza.personaldebt.entity.PersonalDebtStatus
+import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -28,11 +32,31 @@ data class CreatePersonalDebtRequest(
     @field:Size(min = 3, max = 3)
     val currency: String = "PEN",
 
+    /** Capital entregado o recibido (sin intereses). */
     @field:NotNull(message = "El monto es obligatorio")
     @field:DecimalMin(value = "0.01", message = "El monto debe ser mayor a cero")
     val amount: BigDecimal,
 
+    @field:DecimalMin(value = "0.0", message = "La tasa no puede ser negativa")
+    @field:DecimalMax(value = "500.0", message = "La tasa no puede superar 500%")
+    val interestRatePct: BigDecimal = BigDecimal.ZERO,
+
+    val interestPeriod: PersonalDebtInterestPeriod = PersonalDebtInterestPeriod.NONE,
+
+    @field:Min(value = 1, message = "El número de periodos debe ser al menos 1")
+    @field:Max(value = 365, message = "El número de periodos no puede superar 365")
+    val termCount: Int = 1,
+
+    @field:Min(value = 1, message = "Los días de plazo deben ser al menos 1")
+    @field:Max(value = 1825, message = "Los días de plazo no pueden superar 5 años")
+    val termDays: Int? = null,
+
+    val startDate: LocalDate? = null,
+
     val dueDate: LocalDate? = null,
+
+    /** Opcional: cuenta desde la que sale el dinero prestado (RECEIVABLE) o donde ingresa (PAYABLE). */
+    val disbursementAccountId: Long? = null,
 
     @field:Size(max = 255)
     val notes: String? = null
@@ -44,6 +68,40 @@ data class RecordPersonalDebtPaymentRequest(
     val amount: BigDecimal,
 
     val accountId: Long? = null,
+
+    /** true = tras registrar este pago (ej. solo intereses), renueva el plazo y genera el interés del siguiente periodo sobre el capital pendiente. */
+    val renewAfterPayment: Boolean = false,
+
+    @field:DecimalMin(value = "0.0", message = "La tasa no puede ser negativa")
+    @field:DecimalMax(value = "500.0", message = "La tasa no puede superar 500%")
+    val nextPeriodRatePct: BigDecimal? = null,
+
+    val nextDueDate: LocalDate? = null,
+
+    @field:Size(max = 255)
+    val notes: String? = null
+)
+
+data class ExtendPersonalDebtRequest(
+    @field:Min(value = 1, message = "Indica al menos 1 periodo adicional")
+    @field:Max(value = 365, message = "Máximo 365 periodos adicionales")
+    val extraPeriods: Int = 1,
+
+    @field:Min(value = 1, message = "Indica al menos 1 día adicional")
+    @field:Max(value = 1825, message = "Máximo 1825 días")
+    val extraDays: Int? = null,
+
+    @field:DecimalMin(value = "0.0", message = "La tasa no puede ser negativa")
+    @field:DecimalMax(value = "500.0", message = "La tasa no puede superar 500%")
+    val interestRatePct: BigDecimal? = null,
+
+    @field:DecimalMin(value = "0.0", message = "El interés adicional no puede ser negativo")
+    val extraInterestAmount: BigDecimal? = null,
+
+    val newDueDate: LocalDate? = null,
+
+    /** true = calcula el nuevo interés sobre el saldo pendiente; false = sobre el capital original. */
+    val applyOnRemaining: Boolean = false,
 
     @field:Size(max = 255)
     val notes: String? = null
@@ -67,11 +125,29 @@ data class PersonalDebtDto(
     val counterpartyPhone: String?,
     val concept: String,
     val currency: String,
+    /** Capital inicial sin intereses. */
     val originalAmount: BigDecimal,
+    val interestRatePct: BigDecimal,
+    val interestPeriod: PersonalDebtInterestPeriod,
+    val termCount: Int,
+    val termDays: Int?,
+    val interestAmount: BigDecimal,
+    /** Total pactado = capital + interés acumulado. */
+    val totalAmount: BigDecimal,
+    /** Capital vivo pendiente que sigue generando interés. */
+    val remainingPrincipal: BigDecimal,
+    /** Interés pendiente de pago del periodo actual (ideal para botón "Solo intereses"). */
+    val pendingInterestAmount: BigDecimal,
+    /** Interés estimado que generará el siguiente periodo sobre el capital vivo. */
+    val nextPeriodInterestPreview: BigDecimal,
     val remainingAmount: BigDecimal,
     val paidAmount: BigDecimal,
     val progressPercentage: BigDecimal,
+    val startDate: LocalDate?,
     val dueDate: LocalDate?,
+    val daysUntilDue: Long?,
+    val disbursementAccountId: Long?,
+    val disbursementAccountName: String?,
     val notes: String?,
     val status: PersonalDebtStatus,
     val createdAt: Instant,
@@ -83,6 +159,8 @@ data class PersonalDebtsOverviewDto(
     val totalReceivable: BigDecimal,
     val totalPayable: BigDecimal,
     val netBalance: BigDecimal,
+    val totalExpectedInterestReceivable: BigDecimal,
+    val totalExpectedInterestPayable: BigDecimal,
     val openReceivableCount: Int,
     val openPayableCount: Int,
     val settledCount: Int,

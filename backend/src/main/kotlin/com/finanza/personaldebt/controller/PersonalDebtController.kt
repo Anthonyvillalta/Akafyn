@@ -2,6 +2,7 @@ package com.finanza.personaldebt.controller
 
 import com.finanza.common.response.ApiResponse
 import com.finanza.personaldebt.dto.CreatePersonalDebtRequest
+import com.finanza.personaldebt.dto.ExtendPersonalDebtRequest
 import com.finanza.personaldebt.dto.PersonalDebtDto
 import com.finanza.personaldebt.dto.PersonalDebtsOverviewDto
 import com.finanza.personaldebt.dto.RecordPersonalDebtPaymentRequest
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/personal-debts")
-@Tag(name = "Personal Debts", description = "Control de deudas personales ('Me deben' y 'Debo') con abonos parciales")
+@Tag(name = "Personal Debts", description = "Control de préstamos y deudas personales ('Me deben' y 'Debo') con intereses, plazos y abonos")
 class PersonalDebtController(
     private val personalDebtService: PersonalDebtService
 ) {
@@ -35,7 +36,7 @@ class PersonalDebtController(
     )
 
     @PostMapping
-    @Operation(summary = "Registrar una nueva deuda personal ('Me deben' o 'Debo')")
+    @Operation(summary = "Registrar una nueva deuda o préstamo personal con tasa y plazo opcionales")
     fun createDebt(
         @Valid @RequestBody request: CreatePersonalDebtRequest
     ): ResponseEntity<ApiResponse<PersonalDebtDto>> = ResponseEntity.status(HttpStatus.CREATED).body(
@@ -46,13 +47,23 @@ class PersonalDebtController(
     )
 
     @PostMapping("/{id}/payments")
-    @Operation(summary = "Registrar abono parcial o total de una deuda personal")
+    @Operation(summary = "Registrar cobro/pago total o abono parcial de una deuda personal")
     fun recordPayment(
         @PathVariable id: Long,
         @Valid @RequestBody request: RecordPersonalDebtPaymentRequest
     ): ApiResponse<PersonalDebtDto> = ApiResponse.ok(
         personalDebtService.recordPayment(SecurityUtils.currentUserId(), id, request),
         "Abono registrado correctamente"
+    )
+
+    @PostMapping("/{id}/extend")
+    @Operation(summary = "Renovar o extender el plazo de una deuda personal sumando un periodo adicional de interés")
+    fun extendDebt(
+        @PathVariable id: Long,
+        @Valid @RequestBody request: ExtendPersonalDebtRequest
+    ): ApiResponse<PersonalDebtDto> = ApiResponse.ok(
+        personalDebtService.extendDebt(SecurityUtils.currentUserId(), id, request),
+        "Plazo renovado correctamente"
     )
 
     @DeleteMapping("/{id}")

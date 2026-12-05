@@ -6,6 +6,7 @@ import com.finanza.core.network.safeApiCall
 import com.finanza.data.remote.api.InsightsApi
 import com.finanza.data.remote.api.PersonalDebtApi
 import com.finanza.data.remote.dto.CreatePersonalDebtRequestDto
+import com.finanza.data.remote.dto.ExtendPersonalDebtRequestDto
 import com.finanza.data.remote.dto.FinancialCalendarProjectionDto
 import com.finanza.data.remote.dto.MonthlyInsightsDto
 import com.finanza.data.remote.dto.PersonalDebtDto
@@ -66,7 +67,13 @@ class PersonalDebtRepositoryImpl @Inject constructor(
         concept: String,
         currency: String,
         amount: BigDecimal,
+        interestRatePct: BigDecimal,
+        interestPeriod: String,
+        termCount: Int,
+        termDays: Int?,
+        startDate: String?,
         dueDate: String?,
+        disbursementAccountId: Long?,
         notes: String?
     ): AppResult<PersonalDebtItem> {
         val req = CreatePersonalDebtRequestDto(
@@ -76,7 +83,13 @@ class PersonalDebtRepositoryImpl @Inject constructor(
             concept = concept.trim(),
             currency = currency,
             amount = amount,
+            interestRatePct = interestRatePct,
+            interestPeriod = interestPeriod,
+            termCount = termCount,
+            termDays = termDays,
+            startDate = startDate?.ifBlank { null },
             dueDate = dueDate?.ifBlank { null },
+            disbursementAccountId = disbursementAccountId,
             notes = notes?.trim()?.ifBlank { null }
         )
         return when (val res = safeApiCall(json) { personalDebtApi.createDebt(req) }) {
@@ -92,14 +105,48 @@ class PersonalDebtRepositoryImpl @Inject constructor(
         debtId: Long,
         amount: BigDecimal,
         accountId: Long?,
+        renewAfterPayment: Boolean,
+        nextPeriodRatePct: BigDecimal?,
+        nextDueDate: String?,
         notes: String?
     ): AppResult<PersonalDebtItem> {
         val req = RecordPersonalDebtPaymentRequestDto(
             amount = amount,
             accountId = accountId,
+            renewAfterPayment = renewAfterPayment,
+            nextPeriodRatePct = nextPeriodRatePct,
+            nextDueDate = nextDueDate?.ifBlank { null },
             notes = notes?.trim()?.ifBlank { null }
         )
         return when (val res = safeApiCall(json) { personalDebtApi.recordPayment(debtId, req) }) {
+            is AppResult.Success -> {
+                eventsBus.notifyDataChanged()
+                AppResult.Success(res.data.toDomain(), res.message)
+            }
+            is AppResult.Error -> res
+        }
+    }
+
+    override suspend fun extendDebt(
+        debtId: Long,
+        extraPeriods: Int,
+        extraDays: Int?,
+        interestRatePct: BigDecimal?,
+        extraInterestAmount: BigDecimal?,
+        newDueDate: String?,
+        applyOnRemaining: Boolean,
+        notes: String?
+    ): AppResult<PersonalDebtItem> {
+        val req = ExtendPersonalDebtRequestDto(
+            extraPeriods = extraPeriods,
+            extraDays = extraDays,
+            interestRatePct = interestRatePct,
+            extraInterestAmount = extraInterestAmount,
+            newDueDate = newDueDate?.ifBlank { null },
+            applyOnRemaining = applyOnRemaining,
+            notes = notes?.trim()?.ifBlank { null }
+        )
+        return when (val res = safeApiCall(json) { personalDebtApi.extendDebt(debtId, req) }) {
             is AppResult.Success -> {
                 eventsBus.notifyDataChanged()
                 AppResult.Success(res.data.toDomain(), res.message)
@@ -193,10 +240,23 @@ private fun PersonalDebtDto.toDomain() = PersonalDebtItem(
     concept = concept,
     currency = currency,
     originalAmount = originalAmount,
+    interestRatePct = interestRatePct,
+    interestPeriod = interestPeriod,
+    termCount = termCount,
+    termDays = termDays,
+    interestAmount = interestAmount,
+    totalAmount = totalAmount,
+    remainingPrincipal = remainingPrincipal,
+    pendingInterestAmount = pendingInterestAmount,
+    nextPeriodInterestPreview = nextPeriodInterestPreview,
     remainingAmount = remainingAmount,
     paidAmount = paidAmount,
     progressPercentage = progressPercentage,
+    startDate = startDate,
     dueDate = dueDate,
+    daysUntilDue = daysUntilDue,
+    disbursementAccountId = disbursementAccountId,
+    disbursementAccountName = disbursementAccountName,
     notes = notes,
     status = status,
     createdAt = createdAt,
@@ -219,6 +279,8 @@ private fun PersonalDebtsOverviewDto.toDomain() = PersonalDebtsOverview(
     totalReceivable = totalReceivable,
     totalPayable = totalPayable,
     netBalance = netBalance,
+    totalExpectedInterestReceivable = totalExpectedInterestReceivable,
+    totalExpectedInterestPayable = totalExpectedInterestPayable,
     openReceivableCount = openReceivableCount,
     openPayableCount = openPayableCount,
     settledCount = settledCount,

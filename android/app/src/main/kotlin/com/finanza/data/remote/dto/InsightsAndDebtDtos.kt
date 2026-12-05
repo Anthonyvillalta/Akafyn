@@ -96,7 +96,24 @@ data class CreatePersonalDebtRequestDto(
     val concept: String,
     val currency: String = "PEN",
     @Serializable(with = BigDecimalStringSerializer::class) val amount: BigDecimal,
+    @Serializable(with = BigDecimalStringSerializer::class) val interestRatePct: BigDecimal = BigDecimal.ZERO,
+    val interestPeriod: String = "NONE",
+    val termCount: Int = 1,
+    val termDays: Int? = null,
+    val startDate: String? = null,
     val dueDate: String? = null,
+    val disbursementAccountId: Long? = null,
+    val notes: String? = null
+)
+
+@Serializable
+data class ExtendPersonalDebtRequestDto(
+    val extraPeriods: Int = 1,
+    val extraDays: Int? = null,
+    @Serializable(with = BigDecimalStringSerializer::class) val interestRatePct: BigDecimal? = null,
+    @Serializable(with = BigDecimalStringSerializer::class) val extraInterestAmount: BigDecimal? = null,
+    val newDueDate: String? = null,
+    val applyOnRemaining: Boolean = false,
     val notes: String? = null
 )
 
@@ -104,6 +121,9 @@ data class CreatePersonalDebtRequestDto(
 data class RecordPersonalDebtPaymentRequestDto(
     @Serializable(with = BigDecimalStringSerializer::class) val amount: BigDecimal,
     val accountId: Long? = null,
+    val renewAfterPayment: Boolean = false,
+    @Serializable(with = BigDecimalStringSerializer::class) val nextPeriodRatePct: BigDecimal? = null,
+    val nextDueDate: String? = null,
     val notes: String? = null
 )
 
@@ -128,10 +148,23 @@ data class PersonalDebtDto(
     val concept: String,
     val currency: String,
     @Serializable(with = BigDecimalStringSerializer::class) val originalAmount: BigDecimal,
+    @Serializable(with = BigDecimalStringSerializer::class) val interestRatePct: BigDecimal = BigDecimal.ZERO,
+    val interestPeriod: String = "NONE",
+    val termCount: Int = 1,
+    val termDays: Int? = null,
+    @Serializable(with = BigDecimalStringSerializer::class) val interestAmount: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalStringSerializer::class) val totalAmount: BigDecimal = originalAmount,
+    @Serializable(with = BigDecimalStringSerializer::class) val remainingPrincipal: BigDecimal = originalAmount,
+    @Serializable(with = BigDecimalStringSerializer::class) val pendingInterestAmount: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalStringSerializer::class) val nextPeriodInterestPreview: BigDecimal = BigDecimal.ZERO,
     @Serializable(with = BigDecimalStringSerializer::class) val remainingAmount: BigDecimal,
     @Serializable(with = BigDecimalStringSerializer::class) val paidAmount: BigDecimal,
     @Serializable(with = BigDecimalStringSerializer::class) val progressPercentage: BigDecimal,
+    val startDate: String? = null,
     val dueDate: String? = null,
+    val daysUntilDue: Long? = null,
+    val disbursementAccountId: Long? = null,
+    val disbursementAccountName: String? = null,
     val notes: String? = null,
     val status: String,
     val createdAt: String,
@@ -144,6 +177,8 @@ data class PersonalDebtsOverviewDto(
     @Serializable(with = BigDecimalStringSerializer::class) val totalReceivable: BigDecimal,
     @Serializable(with = BigDecimalStringSerializer::class) val totalPayable: BigDecimal,
     @Serializable(with = BigDecimalStringSerializer::class) val netBalance: BigDecimal,
+    @Serializable(with = BigDecimalStringSerializer::class) val totalExpectedInterestReceivable: BigDecimal = BigDecimal.ZERO,
+    @Serializable(with = BigDecimalStringSerializer::class) val totalExpectedInterestPayable: BigDecimal = BigDecimal.ZERO,
     val openReceivableCount: Int,
     val openPayableCount: Int,
     val settledCount: Int,

@@ -48,8 +48,8 @@ android {
         applicationId = "com.finanza.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "2.0.0"
+        versionCode = 61
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

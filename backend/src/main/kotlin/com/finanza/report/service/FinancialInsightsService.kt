@@ -206,12 +206,18 @@ class FinancialInsightsService(
             val due = debt.dueDate ?: continue
             if (!due.isBefore(today) && !due.isAfter(endDate)) {
                 val isRec = debt.direction == PersonalDebtDirection.RECEIVABLE
+                val subtitle = if (debt.interestAmount > BigDecimal.ZERO) {
+                    val rateTxt = debt.interestRatePct.stripTrailingZeros().toPlainString()
+                    "${debt.concept} · Cap. ${debt.currency} ${debt.originalAmount.setScale(2, RoundingMode.HALF_UP)} (+$rateTxt%)"
+                } else {
+                    debt.concept
+                }
                 events += CalendarProjectionEventDto(
                     source = CalendarEventSource.PERSONAL_DEBT,
                     sourceId = requireNotNull(debt.id),
                     date = due,
                     title = if (isRec) "Cobrar a ${debt.counterpartyName}" else "Pagar a ${debt.counterpartyName}",
-                    subtitle = debt.concept,
+                    subtitle = subtitle,
                     direction = if (isRec) CalendarEventDirection.INCOME else CalendarEventDirection.EXPENSE,
                     amount = MoneyUtils.normalizeMoney(debt.remainingAmount),
                     currency = debt.currency,
