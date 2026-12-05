@@ -34,8 +34,10 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Visibility
@@ -124,6 +126,9 @@ fun ProductsScreen(
     onOpenCredits: () -> Unit = {},
     onOpenRecurring: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
+    onOpenPersonalDebts: () -> Unit = {},
     viewModel: ProductsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -208,6 +213,36 @@ fun ProductsScreen(
     )
 
     val operationalServices = listOf(
+        ServiceRowItem(
+            icon = Icons.Rounded.CalendarMonth,
+            title = "Calendario y saldo libre",
+            subtitle = "Proyección 15/30/60d, pagos próximos y Safe-to-Spend",
+            badgeText = "30 días",
+            badgeBg = Color(0xFFEEF4FF),
+            badgeFg = ProdCobalt,
+            iconGradient = listOf(ProdMidnightDeep, ProdCobalt, ProdAzure),
+            onClick = onOpenCalendar
+        ),
+        ServiceRowItem(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "Salud financiera y radar",
+            subtitle = "Score 0–100, resumen inteligente y gastos hormiga",
+            badgeText = "Score",
+            badgeBg = Color(0xFFECFDF5),
+            badgeFg = Color(0xFF059669),
+            iconGradient = listOf(Color(0xFF065F46), Color(0xFF059669), Color(0xFF10B981)),
+            onClick = onOpenInsights
+        ),
+        ServiceRowItem(
+            icon = Icons.Rounded.People,
+            title = "Deudas personales",
+            subtitle = "Control de Me deben / Debo con abonos y WhatsApp",
+            badgeText = "Amigos",
+            badgeBg = Color(0xFFF3E8FF),
+            badgeFg = Color(0xFF7C3AED),
+            iconGradient = listOf(Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFA78BFA)),
+            onClick = onOpenPersonalDebts
+        ),
         ServiceRowItem(
             icon = Icons.Rounded.CreditCard,
             title = "Créditos y préstamos",

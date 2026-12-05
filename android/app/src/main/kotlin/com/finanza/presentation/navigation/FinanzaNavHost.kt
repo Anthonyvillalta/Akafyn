@@ -1,5 +1,6 @@
 package com.finanza.presentation.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,12 +41,15 @@ import com.finanza.presentation.auth.ResetPasswordScreen
 import com.finanza.presentation.budgets.BudgetsScreen
 import com.finanza.presentation.credits.CreditsScreen
 import com.finanza.presentation.dashboard.DashboardScreen
+import com.finanza.presentation.insights.FinancialCalendarScreen
+import com.finanza.presentation.insights.MonthlyInsightsScreen
 import com.finanza.presentation.notifications.NotificationsScreen
 import com.finanza.presentation.onboarding.GuidedTourSpotlightOverlay
 import com.finanza.presentation.onboarding.GuidedTourTarget
 import com.finanza.presentation.onboarding.OnboardingScreen
 import com.finanza.presentation.onboarding.finanzaDashboardTourSteps
 import com.finanza.presentation.payments.PayScreen
+import com.finanza.presentation.personaldebts.PersonalDebtsScreen
 import com.finanza.presentation.products.ProductsScreen
 import com.finanza.presentation.profile.CategoriesScreen
 import com.finanza.presentation.profile.MoreOptionsScreen
@@ -67,6 +71,8 @@ fun FinanzaNavHost(
     @Suppress("UNUSED_PARAMETER") rootPadding: PaddingValues,
     pendingDeepLinkRoute: String? = null,
     onDeepLinkConsumed: () -> Unit = {},
+    pendingSharedReceiptUri: Uri? = null,
+    onSharedReceiptConsumed: () -> Unit = {},
     onShowMessage: suspend (String) -> Unit
 ) {
     val navController = rememberNavController()
@@ -103,7 +109,10 @@ fun FinanzaNavHost(
             FinanzaRoutes.RECURRING,
             FinanzaRoutes.NOTIFICATIONS,
             FinanzaRoutes.NOTIFICATION_SETTINGS,
-            FinanzaRoutes.CATEGORIES
+            FinanzaRoutes.CATEGORIES,
+            FinanzaRoutes.CALENDAR,
+            FinanzaRoutes.INSIGHTS,
+            FinanzaRoutes.PERSONAL_DEBTS
         )
     }
 
@@ -286,6 +295,9 @@ fun FinanzaNavHost(
                         onOpenMovements = { navigateToTab(FinanzaRoutes.MOVEMENTS) },
                         onOpenStatistics = { navController.navigate(FinanzaRoutes.STATISTICS) },
                         onOpenProfile = { navController.navigate(FinanzaRoutes.USER_PROFILE) },
+                        onOpenCalendar = { navController.navigate(FinanzaRoutes.CALENDAR) },
+                        onOpenInsights = { navController.navigate(FinanzaRoutes.INSIGHTS) },
+                        onOpenPersonalDebts = { navController.navigate(FinanzaRoutes.PERSONAL_DEBTS) },
                         isTourActive = isTourActive,
                         showSetupChecklist = userPrefs?.setupChecklistDismissed == false,
                         onRegisterTourBounds = { target, rect -> tourBounds[target] = rect },
@@ -318,7 +330,10 @@ fun FinanzaNavHost(
                         onOpenTransfers = { navController.navigate(FinanzaRoutes.TRANSFERS) },
                         onOpenCredits = { navController.navigate(FinanzaRoutes.CREDITS) },
                         onOpenRecurring = { navController.navigate(FinanzaRoutes.RECURRING) },
-                        onOpenNotifications = { navController.navigate(FinanzaRoutes.NOTIFICATIONS) }
+                        onOpenNotifications = { navController.navigate(FinanzaRoutes.NOTIFICATIONS) },
+                        onOpenCalendar = { navController.navigate(FinanzaRoutes.CALENDAR) },
+                        onOpenInsights = { navController.navigate(FinanzaRoutes.INSIGHTS) },
+                        onOpenPersonalDebts = { navController.navigate(FinanzaRoutes.PERSONAL_DEBTS) }
                     )
                 }
 
@@ -347,6 +362,9 @@ fun FinanzaNavHost(
                         onOpenCategories = { navController.navigate(FinanzaRoutes.CATEGORIES) },
                         onOpenCredits = { navController.navigate(FinanzaRoutes.CREDITS) },
                         onOpenProfile = { navController.navigate(FinanzaRoutes.USER_PROFILE) },
+                        onOpenCalendar = { navController.navigate(FinanzaRoutes.CALENDAR) },
+                        onOpenInsights = { navController.navigate(FinanzaRoutes.INSIGHTS) },
+                        onOpenPersonalDebts = { navController.navigate(FinanzaRoutes.PERSONAL_DEBTS) },
                         onStartGuidedTour = {
                             navigateToTab(FinanzaRoutes.DASHBOARD)
                             tourStepIndex = 0
@@ -374,7 +392,9 @@ fun FinanzaNavHost(
                     QuickRegisterScreen(
                         onBack = { navController.popBackStack() },
                         onCreateAccountClick = { navController.navigate(FinanzaRoutes.ACCOUNTS) },
-                        onShowMessage = onShowMessage
+                        onShowMessage = onShowMessage,
+                        initialReceiptUri = pendingSharedReceiptUri,
+                        onInitialReceiptConsumed = onSharedReceiptConsumed
                     )
                 }
 
@@ -436,6 +456,25 @@ fun FinanzaNavHost(
                         onBack = { navController.popBackStack() },
                         onShowMessage = onShowMessage,
                         initialTab = 1
+                    )
+                }
+
+                composable(FinanzaRoutes.CALENDAR) {
+                    FinancialCalendarScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(FinanzaRoutes.INSIGHTS) {
+                    MonthlyInsightsScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(FinanzaRoutes.PERSONAL_DEBTS) {
+                    PersonalDebtsScreen(
+                        onBack = { navController.popBackStack() },
+                        onShowMessage = onShowMessage
                     )
                 }
             }

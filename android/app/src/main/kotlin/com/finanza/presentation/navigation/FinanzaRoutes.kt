@@ -29,4 +29,7 @@ object FinanzaRoutes {
     const val NOTIFICATIONS = "notifications"
     const val NOTIFICATION_SETTINGS = "notification_settings"
     const val CATEGORIES = "categories"
+    const val CALENDAR = "calendar"
+    const val INSIGHTS = "insights"
+    const val PERSONAL_DEBTS = "personal_debts"
 }

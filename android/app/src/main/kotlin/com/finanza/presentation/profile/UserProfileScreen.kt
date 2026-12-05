@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Payments
@@ -68,6 +69,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -88,6 +91,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
+import com.finanza.core.security.BiometricLockManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -293,10 +299,36 @@ fun UserProfileScreen(
                     }
 
                     item {
+                        val context = LocalContext.current
+                        val biometricAvailable = remember(context) { BiometricLockManager.isAvailable(context) }
                         SecurityBentoCard(
+                            biometricAvailable = biometricAvailable,
+                            biometricLockEnabled = state.biometricLockEnabled,
+                            privacyScreenEnabled = state.privacyScreenEnabled,
                             onChangePasswordClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 showChangePassword = true
+                            },
+                            onToggleBiometric = { wantEnable ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (!wantEnable) {
+                                    viewModel.setBiometricLockEnabled(false)
+                                } else {
+                                    val activity = context as? FragmentActivity
+                                    if (activity != null && biometricAvailable) {
+                                        BiometricLockManager.authenticate(
+                                            activity = activity,
+                                            title = "Activar bloqueo biométrico",
+                                            subtitle = "Confirma tu huella, rostro o PIN para proteger Akafyn",
+                                            onSuccess = { viewModel.setBiometricLockEnabled(true) },
+                                            onError = { /* cancelado o error temporal */ }
+                                        )
+                                    }
+                                }
+                            },
+                            onTogglePrivacy = { enabled ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.setPrivacyScreenEnabled(enabled)
                             }
                         )
                     }
@@ -763,7 +795,14 @@ private fun PersonalInfoBentoCard(
 }
 
 @Composable
-private fun SecurityBentoCard(onChangePasswordClick: () -> Unit) {
+private fun SecurityBentoCard(
+    biometricAvailable: Boolean,
+    biometricLockEnabled: Boolean,
+    privacyScreenEnabled: Boolean,
+    onChangePasswordClick: () -> Unit,
+    onToggleBiometric: (Boolean) -> Unit,
+    onTogglePrivacy: (Boolean) -> Unit
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -792,7 +831,7 @@ private fun SecurityBentoCard(onChangePasswordClick: () -> Unit) {
                     color = ProfileEmerald
                 )
                 Text(
-                    text = "Seguridad",
+                    text = "Seguridad y privacidad",
                     fontFamily = FinanzaDisplayFontFamily,
                     fontSize = 16.5.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -803,6 +842,125 @@ private fun SecurityBentoCard(onChangePasswordClick: () -> Unit) {
         }
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        // 1. Bloqueo biométrico (Huella / Rostro / PIN)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = ProfileSoftSurface,
+            border = BorderStroke(1.dp, ProfileSoftBorder)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(if (biometricLockEnabled) ProfileEmeraldBg else ProfileIceBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Fingerprint,
+                        contentDescription = null,
+                        tint = if (biometricLockEnabled) ProfileEmerald else ProfileCobalt,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Bloqueo biométrico",
+                        fontFamily = FinanzaDisplayFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ProfileInkTitle
+                    )
+                    Text(
+                        text = if (biometricAvailable) {
+                            "Pide huella, rostro o PIN al volver a Akafyn"
+                        } else {
+                            "Configura huella o PIN en tu dispositivo"
+                        },
+                        fontSize = 11.5.sp,
+                        color = ProfileInkMuted,
+                        maxLines = 2
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = biometricLockEnabled,
+                    onCheckedChange = onToggleBiometric,
+                    enabled = biometricAvailable || biometricLockEnabled,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = ProfileEmerald
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 2. Privacidad en multitarea (FLAG_SECURE)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = ProfileSoftSurface,
+            border = BorderStroke(1.dp, ProfileSoftBorder)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(if (privacyScreenEnabled) ProfileEmeraldBg else ProfileIceBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = if (privacyScreenEnabled) ProfileEmerald else ProfileCobalt,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Ocultar en multitarea",
+                        fontFamily = FinanzaDisplayFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ProfileInkTitle
+                    )
+                    Text(
+                        text = "Protege tus saldos en apps recientes y capturas",
+                        fontSize = 11.5.sp,
+                        color = ProfileInkMuted,
+                        maxLines = 2
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = privacyScreenEnabled,
+                    onCheckedChange = onTogglePrivacy,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = ProfileCobalt
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         Surface(
             modifier = Modifier

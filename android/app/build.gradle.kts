@@ -48,8 +48,8 @@ android {
         applicationId = "com.finanza.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 55
-        versionName = "1.5.5"
+        versionCode = 60
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -175,9 +175,11 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
 
-    // Images & Background Sync
+    // Images, Background Sync, Biometrics & On-Device OCR
     implementation(libs.coil.compose)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.biometric)
+    implementation(libs.mlkit.text.recognition)
 
     // Unit Tests
     testImplementation(libs.junit)

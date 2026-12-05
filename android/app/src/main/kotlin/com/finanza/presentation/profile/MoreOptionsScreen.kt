@@ -30,13 +30,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -119,6 +122,9 @@ fun MoreOptionsScreen(
     onOpenCategories: () -> Unit = {},
     onOpenCredits: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
+    onOpenPersonalDebts: () -> Unit = {},
     onStartGuidedTour: () -> Unit = {},
     onShowMessage: suspend (String) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
@@ -146,6 +152,36 @@ fun MoreOptionsScreen(
     val customCount = remember(state.categories) { state.categories.count { !it.isSystem } }
 
     val moduleShortcuts = listOf(
+        MoreModuleItem(
+            icon = Icons.Rounded.CalendarMonth,
+            title = "Calendario y saldo libre",
+            subtitle = "Proyección 15/30/60d, pagos y Safe-to-Spend",
+            tag = "Nuevo",
+            tagBg = MoreIceBg,
+            tagFg = MoreCobalt,
+            gradient = listOf(MoreMidnightDeep, MoreCobalt, MoreAzure),
+            onClick = onOpenCalendar
+        ),
+        MoreModuleItem(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "Salud financiera y radar",
+            subtitle = "Score 0–100, insights y gastos hormiga",
+            tag = "Score",
+            tagBg = MoreEmeraldBg,
+            tagFg = MoreEmerald,
+            gradient = listOf(Color(0xFF047857), MoreEmerald, Color(0xFF10B981)),
+            onClick = onOpenInsights
+        ),
+        MoreModuleItem(
+            icon = Icons.Rounded.People,
+            title = "Deudas personales",
+            subtitle = "Me deben / Debo con abonos y WhatsApp",
+            tag = "Amigos",
+            tagBg = Color(0xFFF3E8FF),
+            tagFg = Color(0xFF7C3AED),
+            gradient = listOf(Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFA78BFA)),
+            onClick = onOpenPersonalDebts
+        ),
         MoreModuleItem(
             icon = Icons.Rounded.AccountBalance,
             title = "Cuentas financieras",
@@ -510,7 +546,7 @@ private fun MoreOptionsMidnightHero(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = profile?.email ?: "Cuenta, seguridad y sesiones activas",
+                            text = profile?.email ?: "Cuenta, biometría, privacidad y sesiones",
                             fontSize = 11.5.sp,
                             color = Color.White.copy(alpha = 0.78f),
                             maxLines = 1,

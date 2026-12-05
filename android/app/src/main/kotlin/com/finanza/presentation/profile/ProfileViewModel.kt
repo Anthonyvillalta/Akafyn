@@ -30,6 +30,8 @@ data class ProfileUiState(
     val sessions: List<UserSessionDevice> = emptyList(),
     val categories: List<Category> = emptyList(),
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
+    val biometricLockEnabled: Boolean = false,
+    val privacyScreenEnabled: Boolean = false,
     val isSubmitting: Boolean = false
 )
 
@@ -55,7 +57,13 @@ class ProfileViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             preferencesDataStore.preferences.collect { prefs ->
-                _uiState.update { it.copy(themeMode = prefs.themeMode) }
+                _uiState.update {
+                    it.copy(
+                        themeMode = prefs.themeMode,
+                        biometricLockEnabled = prefs.biometricLockEnabled,
+                        privacyScreenEnabled = prefs.privacyScreenEnabled
+                    )
+                }
             }
         }
         loadAll()
@@ -80,6 +88,28 @@ class ProfileViewModel @Inject constructor(
                     categories = (categoriesRes as? AppResult.Success)?.data ?: current.categories
                 )
             }
+        }
+    }
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesDataStore.setBiometricLockEnabled(enabled)
+            _effects.emit(
+                ProfileEffect.ShowMessage(
+                    if (enabled) "Bloqueo biométrico activado" else "Bloqueo biométrico desactivado"
+                )
+            )
+        }
+    }
+
+    fun setPrivacyScreenEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesDataStore.setPrivacyScreenEnabled(enabled)
+            _effects.emit(
+                ProfileEffect.ShowMessage(
+                    if (enabled) "Privacidad en multitarea activada" else "Privacidad en multitarea desactivada"
+                )
+            )
         }
     }
 

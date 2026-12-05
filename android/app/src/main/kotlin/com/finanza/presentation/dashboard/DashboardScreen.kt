@@ -40,8 +40,10 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DonutLarge
@@ -49,6 +51,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SouthWest
@@ -151,6 +154,9 @@ fun DashboardScreen(
     onOpenMovements: () -> Unit,
     onOpenStatistics: () -> Unit = onOpenMovements,
     onOpenProfile: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
+    onOpenPersonalDebts: () -> Unit = {},
     isTourActive: Boolean = false,
     showSetupChecklist: Boolean = false,
     onRegisterTourBounds: (GuidedTourTarget, Rect) -> Unit = { _, _ -> },
@@ -343,7 +349,7 @@ fun DashboardScreen(
                         onCreateSavingsGoal = onOpenSavings,
                         onReplayTour = onReplayTour,
                         onDismiss = onDismissChecklist,
-                        modifier = Modifier.padding(horizontal = 18.dp)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -363,6 +369,16 @@ fun DashboardScreen(
                         .onGloballyPositioned {
                             onRegisterTourBounds(GuidedTourTarget.SAVINGS_BANNER, it.boundsInRoot())
                         }
+                )
+            }
+
+            // 3.5 Accesos inteligentes v2.0: Calendario 30d, Salud mensual & Deudas personales
+            item {
+                FinancialIntelligenceStrip(
+                    onOpenCalendar = onOpenCalendar,
+                    onOpenInsights = onOpenInsights,
+                    onOpenPersonalDebts = onOpenPersonalDebts,
+                    modifier = Modifier.padding(horizontal = 18.dp)
                 )
             }
 
@@ -4333,4 +4349,149 @@ fun parseSafeColor(hex: String?, fallback: Color): Color {
     return runCatching {
         Color(android.graphics.Color.parseColor(hex))
     }.getOrDefault(fallback)
+}
+
+@Composable
+private fun FinancialIntelligenceStrip(
+    onOpenCalendar: () -> Unit,
+    onOpenInsights: () -> Unit,
+    onOpenPersonalDebts: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cardShape = RoundedCornerShape(24.dp)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 7.dp,
+                shape = cardShape,
+                ambientColor = Color(0xFF03236B).copy(alpha = 0.08f),
+                spotColor = Color(0xFF03236B).copy(alpha = 0.10f)
+            ),
+        shape = cardShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE3ECFA))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "INTELIGENCIA FINANCIERA",
+                    fontFamily = FinanzaDisplayFontFamily,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.9.sp,
+                    color = Color(0xFF1F74E6)
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFFEEF4FF)
+                ) {
+                    Text(
+                        text = "Nuevo",
+                        fontFamily = FinanzaDisplayFontFamily,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0047BA),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IntelligenceShortcutChip(
+                    icon = Icons.Rounded.CalendarMonth,
+                    title = "Calendario",
+                    subtitle = "Libre 30d",
+                    accentGradient = listOf(Color(0xFF02113B), Color(0xFF0047BA)),
+                    onClick = onOpenCalendar,
+                    modifier = Modifier.weight(1f)
+                )
+                IntelligenceShortcutChip(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Salud",
+                    subtitle = "Score y radar",
+                    accentGradient = listOf(Color(0xFF065F46), Color(0xFF10B981)),
+                    onClick = onOpenInsights,
+                    modifier = Modifier.weight(1f)
+                )
+                IntelligenceShortcutChip(
+                    icon = Icons.Rounded.People,
+                    title = "Deudas",
+                    subtitle = "Me deben",
+                    accentGradient = listOf(Color(0xFF4C1D95), Color(0xFF7C3AED)),
+                    onClick = onOpenPersonalDebts,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IntelligenceShortcutChip(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accentGradient: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFF5F9FF),
+        border = BorderStroke(1.dp, Color(0xFFE3ECFA))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Brush.linearGradient(accentGradient)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = title,
+                fontFamily = FinanzaDisplayFontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF061B4E),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                color = Color(0xFF5E7196),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }

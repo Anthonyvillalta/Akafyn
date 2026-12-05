@@ -7,8 +7,11 @@ import com.finanza.recurring.service.RecurringAutoExecutionService
 import com.finanza.report.dto.CashFlowReportDto
 import com.finanza.report.dto.CategoryDistributionDto
 import com.finanza.report.dto.DashboardSummaryDto
+import com.finanza.report.dto.FinancialCalendarProjectionDto
 import com.finanza.report.dto.IncomeExpenseReportDto
+import com.finanza.report.dto.MonthlyInsightsDto
 import com.finanza.report.service.DashboardReportService
+import com.finanza.report.service.FinancialInsightsService
 import com.finanza.report.service.ReportExportService
 import com.finanza.security.SecurityUtils
 import io.swagger.v3.oas.annotations.Operation
@@ -29,6 +32,7 @@ import java.time.LocalDate
 class ReportController(
     private val dashboardReportService: DashboardReportService,
     private val reportExportService: ReportExportService,
+    private val financialInsightsService: FinancialInsightsService,
     private val recurringAutoExecutionService: RecurringAutoExecutionService
 ) {
 
@@ -83,6 +87,29 @@ class ReportController(
     ): ApiResponse<CashFlowReportDto> = ApiResponse.ok(
         dashboardReportService.getCashFlow(SecurityUtils.currentUserId(), period, startDate, endDate),
         "Flujo de efectivo obtenido"
+    )
+
+    @GetMapping("/calendar-projection")
+    @Operation(summary = "Calendario financiero unificado, saldo libre para gastar y proyección a 30/60 días")
+    fun getCalendarProjection(
+        @RequestParam(defaultValue = "30") days: Int
+    ): ApiResponse<FinancialCalendarProjectionDto> {
+        val userId = SecurityUtils.currentUserId()
+        recurringAutoExecutionService.processDueForUser(userId)
+        return ApiResponse.ok(
+            financialInsightsService.getCalendarProjection(userId, days),
+            "Proyección financiera obtenida"
+        )
+    }
+
+    @GetMapping("/monthly-insights")
+    @Operation(summary = "Resumen mensual inteligente, score de salud financiera y radar de gastos hormiga")
+    fun getMonthlyInsights(
+        @RequestParam(required = false) year: Int?,
+        @RequestParam(required = false) month: Int?
+    ): ApiResponse<MonthlyInsightsDto> = ApiResponse.ok(
+        financialInsightsService.getMonthlyInsights(SecurityUtils.currentUserId(), year, month),
+        "Insights mensuales obtenidos"
     )
 
     @GetMapping("/export/pdf", produces = [MediaType.APPLICATION_PDF_VALUE])

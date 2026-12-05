@@ -28,11 +28,13 @@ data class UserAppPreferences(
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val defaultCurrency: String = "PEN",
     val lastPushedNotificationId: Long = 0L,
-    val pushPermissionPrompted: Boolean = false
+    val pushPermissionPrompted: Boolean = false,
+    val biometricLockEnabled: Boolean = false,
+    val privacyScreenEnabled: Boolean = false
 )
 
 /**
- * Almacena preferencias no sensibles de UI y experiencia (onboarding, tour guiado, moneda base, estado push).
+ * Almacena preferencias no sensibles de UI y experiencia (onboarding, tour guiado, moneda base, biometría y privacidad).
  */
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
@@ -46,6 +48,8 @@ class UserPreferencesDataStore @Inject constructor(
         val DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
         val LAST_PUSHED_NOTIFICATION_ID = longPreferencesKey("last_pushed_notification_id_v1")
         val PUSH_PERMISSION_PROMPTED = booleanPreferencesKey("push_permission_prompted_v1")
+        val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled_v1")
+        val PRIVACY_SCREEN_ENABLED = booleanPreferencesKey("privacy_screen_enabled_v1")
     }
 
     val preferences: Flow<UserAppPreferences> = context.userPrefsDataStore.data.map { prefs ->
@@ -58,8 +62,18 @@ class UserPreferencesDataStore @Inject constructor(
             themeMode = theme,
             defaultCurrency = prefs[Keys.DEFAULT_CURRENCY] ?: "PEN",
             lastPushedNotificationId = prefs[Keys.LAST_PUSHED_NOTIFICATION_ID] ?: 0L,
-            pushPermissionPrompted = prefs[Keys.PUSH_PERMISSION_PROMPTED] ?: false
+            pushPermissionPrompted = prefs[Keys.PUSH_PERMISSION_PROMPTED] ?: false,
+            biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false,
+            privacyScreenEnabled = prefs[Keys.PRIVACY_SCREEN_ENABLED] ?: false
         )
+    }
+
+    suspend fun setBiometricLockEnabled(enabled: Boolean) {
+        context.userPrefsDataStore.edit { it[Keys.BIOMETRIC_LOCK_ENABLED] = enabled }
+    }
+
+    suspend fun setPrivacyScreenEnabled(enabled: Boolean) {
+        context.userPrefsDataStore.edit { it[Keys.PRIVACY_SCREEN_ENABLED] = enabled }
     }
 
     suspend fun getLastPushedNotificationId(): Long =

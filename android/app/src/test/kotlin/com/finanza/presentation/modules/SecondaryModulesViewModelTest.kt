@@ -58,6 +58,7 @@ import com.finanza.presentation.profile.ProfileEffect
 import com.finanza.presentation.profile.ProfileViewModel
 import com.finanza.presentation.recurring.RecurringEffect
 import com.finanza.presentation.recurring.RecurringViewModel
+import com.finanza.presentation.recurring.formatScheduleAmountSubtitle
 import com.finanza.presentation.recurring.projectedMonthlyAmount
 import com.finanza.presentation.savings.SavingsEffect
 import com.finanza.presentation.savings.SavingsViewModel
@@ -555,5 +556,33 @@ class SecondaryModulesViewModelTest {
             advanceUntilIdle()
             assertEquals(ProfileEffect.ShowMessage("Sesión revocada"), awaitItem())
         }
+    }
+
+    @Test
+    fun `formatScheduleAmountSubtitle should map compact period labels for every frequency`() {
+        val base = RecurringItem(
+            id = 10L,
+            kind = "EXPENSE",
+            accountId = 1L,
+            accountName = "Yape",
+            categoryId = 7L,
+            categoryName = "Deudas",
+            title = "Préstamo MiBanco",
+            amount = BigDecimal("138.00"),
+            currency = "PEN",
+            frequency = "MONTHLY",
+            intervalValue = 1,
+            startDate = "2026-12-09",
+            endDate = null,
+            nextExecutionDate = "2026-12-09",
+            active = true
+        )
+
+        assertEquals("al mes", formatScheduleAmountSubtitle(base))
+        assertEquals("cada 15 días", formatScheduleAmountSubtitle(base.copy(frequency = "BIWEEKLY")))
+        assertEquals("pago único", formatScheduleAmountSubtitle(base.copy(frequency = "ONCE", kind = "EXPENSE")))
+        assertEquals("ingreso único", formatScheduleAmountSubtitle(base.copy(frequency = "ONCE", kind = "INCOME")))
+        assertEquals("próxima cuota", formatScheduleAmountSubtitle(base.copy(frequency = "SEMI_MONTHLY")))
+        assertEquals("próxima parte", formatScheduleAmountSubtitle(base.copy(frequency = "SEMI_ANNUAL")))
     }
 }

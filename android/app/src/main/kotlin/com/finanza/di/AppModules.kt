@@ -15,7 +15,9 @@ import com.finanza.data.remote.api.BudgetApi
 import com.finanza.data.remote.api.CatalogApi
 import com.finanza.data.remote.api.CategoryApi
 import com.finanza.data.remote.api.CreditApi
+import com.finanza.data.remote.api.InsightsApi
 import com.finanza.data.remote.api.NotificationApi
+import com.finanza.data.remote.api.PersonalDebtApi
 import com.finanza.data.remote.api.RecurringApi
 import com.finanza.data.remote.api.ReportApi
 import com.finanza.data.remote.api.SavingsApi
@@ -27,7 +29,9 @@ import com.finanza.data.repository.AuthRepositoryImpl
 import com.finanza.data.repository.BudgetRepositoryImpl
 import com.finanza.data.repository.CategoryRepositoryImpl
 import com.finanza.data.repository.CreditRepositoryImpl
+import com.finanza.data.repository.InsightsRepositoryImpl
 import com.finanza.data.repository.NotificationRepositoryImpl
+import com.finanza.data.repository.PersonalDebtRepositoryImpl
 import com.finanza.data.repository.RecurringRepositoryImpl
 import com.finanza.data.repository.ReportRepositoryImpl
 import com.finanza.data.repository.SavingsRepositoryImpl
@@ -39,7 +43,9 @@ import com.finanza.domain.repository.AuthRepository
 import com.finanza.domain.repository.BudgetRepository
 import com.finanza.domain.repository.CategoryRepository
 import com.finanza.domain.repository.CreditRepository
+import com.finanza.domain.repository.InsightsRepository
 import com.finanza.domain.repository.NotificationRepository
+import com.finanza.domain.repository.PersonalDebtRepository
 import com.finanza.domain.repository.RecurringRepository
 import com.finanza.domain.repository.ReportRepository
 import com.finanza.domain.repository.SavingsRepository
@@ -157,6 +163,8 @@ object NetworkModule {
     @Provides @Singleton fun provideReportApi(retrofit: Retrofit): ReportApi = retrofit.create(ReportApi::class.java)
     @Provides @Singleton fun provideNotificationApi(retrofit: Retrofit): NotificationApi = retrofit.create(NotificationApi::class.java)
     @Provides @Singleton fun provideCreditApi(retrofit: Retrofit): CreditApi = retrofit.create(CreditApi::class.java)
+    @Provides @Singleton fun provideInsightsApi(retrofit: Retrofit): InsightsApi = retrofit.create(InsightsApi::class.java)
+    @Provides @Singleton fun providePersonalDebtApi(retrofit: Retrofit): PersonalDebtApi = retrofit.create(PersonalDebtApi::class.java)
 }
 
 @Module
@@ -215,4 +223,6 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun bindReportRepository(impl: ReportRepositoryImpl): ReportRepository
     @Binds @Singleton abstract fun bindNotificationRepository(impl: NotificationRepositoryImpl): NotificationRepository
     @Binds @Singleton abstract fun bindCreditRepository(impl: CreditRepositoryImpl): CreditRepository
+    @Binds @Singleton abstract fun bindInsightsRepository(impl: InsightsRepositoryImpl): InsightsRepository
+    @Binds @Singleton abstract fun bindPersonalDebtRepository(impl: PersonalDebtRepositoryImpl): PersonalDebtRepository
 }

@@ -392,7 +392,7 @@ fun RecurringScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     item {
                         RecurringMidnightHeroHeader(
@@ -457,7 +457,7 @@ fun RecurringScreen(
                                 onEdit = { editingItem = item },
                                 onToggleActive = { viewModel.toggleActive(item) },
                                 onExecuteNow = { viewModel.executeNow(item.id) },
-                                modifier = Modifier.padding(horizontal = 18.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp)
                             )
                         }
                     }
@@ -642,10 +642,10 @@ private fun RecurringMidnightHeroHeader(
                     color = Color(0xFF38BDF8).copy(alpha = 0.20f),
                     border = BorderStroke(1.dp, Color(0xFF93C5FD).copy(alpha = 0.34f))
                 ) {
-                    val label = if (pendingOnceCount == 1) "1 puntual" else "$pendingOnceCount puntuales"
+                    val label = if (pendingOnceCount == 1) "1 puntual programada" else "$pendingOnceCount puntuales programadas"
                     val amountTxt = CurrencyFormatter.format(pendingOnceNet, currency, showSign = true)
                     Text(
-                        text = "$label programada: $amountTxt",
+                        text = "$label: $amountTxt",
                         fontFamily = FinanzaDisplayFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1090,16 +1090,18 @@ private fun ModernRecurringScheduleCard(
         isIncome -> Color(0xFFE6F9F0)
         else -> Color(0xFFFFF0F3)
     }
-    val cardShape = RoundedCornerShape(26.dp)
-    val mainAmountValue = if (isTwoPart) item.amount.add(item.secondAmount ?: item.amount) else item.amount
-    val mainAmountFormatted = CurrencyFormatter.format(mainAmountValue, item.currency)
-    val mainAmountColor = if (isIncome && (item.active || isCompletedOnce)) Color(0xFF059669) else Color(0xFF061B4E)
-    val mainAmountAnnotated = remember(mainAmountFormatted, mainAmountColor) {
-        buildTwoToneMoney(mainAmountFormatted, mainAmountColor, 0.44f)
-    }
+    val cardShape = RoundedCornerShape(22.dp)
     val nextAmountFormatted = CurrencyFormatter.format(item.nextExecutionAmount, item.currency)
-    val nextAmountAnnotated = remember(nextAmountFormatted) {
-        buildTwoToneMoney(nextAmountFormatted, Color(0xFF0047BA), 0.48f)
+    val scheduleAmountColor = when {
+        !item.active && !isCompletedOnce -> Color(0xFF64748B)
+        isIncome -> Color(0xFF059669)
+        else -> Color(0xFF061B4E)
+    }
+    val nextAmountAnnotated = remember(nextAmountFormatted, scheduleAmountColor) {
+        buildTwoToneMoney(nextAmountFormatted, scheduleAmountColor, 0.45f)
+    }
+    val schedulePeriodLabel = remember(item.frequency, item.kind) {
+        formatScheduleAmountSubtitle(item)
     }
     val countdownTag = remember(item.nextExecutionDate) {
         runCatching { LocalDate.parse(item.nextExecutionDate) }.getOrNull()?.let { formatDaysUntilChip(it) }
@@ -1116,25 +1118,26 @@ private fun ModernRecurringScheduleCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (item.active) 8.dp else 3.dp,
+                elevation = if (item.active) 7.dp else 3.dp,
                 shape = cardShape,
-                ambientColor = Color(0xFF03236B).copy(alpha = 0.08f),
-                spotColor = Color(0xFF03236B).copy(alpha = 0.11f)
+                ambientColor = Color(0xFF03236B).copy(alpha = 0.07f),
+                spotColor = Color(0xFF03236B).copy(alpha = 0.10f)
             )
             .alpha(if (item.active || isCompletedOnce) 1f else 0.86f),
         shape = cardShape,
         color = Color.White,
         border = BorderStroke(1.dp, if (item.active) Color(0xFFE3ECFA) else Color(0xFFE8EEF7))
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+            // Cabecera compacta: ícono + nombre completo (hasta 2 líneas) + estado a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(15.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
                         .background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1148,29 +1151,32 @@ private fun ModernRecurringScheduleCard(
                         },
                         contentDescription = null,
                         tint = accentTint,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = item.title,
                             fontFamily = FinanzaDisplayFontFamily,
-                            fontSize = 15.5.sp,
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.2).sp,
                             color = Color(0xFF061B4E),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f)
                         )
                         Surface(
+                            modifier = Modifier.padding(top = 1.dp),
                             shape = RoundedCornerShape(50),
                             color = statusBg
                         ) {
@@ -1180,7 +1186,8 @@ private fun ModernRecurringScheduleCard(
                                 fontSize = 9.5.sp,
                                 color = statusFg,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
                             )
                         }
                     }
@@ -1193,41 +1200,15 @@ private fun ModernRecurringScheduleCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = mainAmountAnnotated,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = FinanzaDisplayFontFamily,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.4).sp,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        maxLines = 1
-                    )
-                    Text(
-                        text = when {
-                            isOnce -> if (isIncome) "ingreso único" else "pago único"
-                            isSemiMonthly -> "total / mes"
-                            isSemiAnnual -> "total / año"
-                            else -> formatUnitPeriod(item.frequency)
-                        },
-                        fontSize = 10.sp,
-                        color = colors.textSecondary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
             }
 
             // Desglose visual de 2 partes (Quincenal 2/mes o Semestral 2/año como Grati / CTS)
             if (isTwoPart) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 val firstAmt = item.amount
                 val secondAmt = item.secondAmount ?: item.amount
                 val total = firstAmt.add(secondAmt).takeIf { it > BigDecimal.ZERO } ?: BigDecimal.ONE
+                val totalCycleFormatted = CurrencyFormatter.format(firstAmt.add(secondAmt), item.currency)
                 val firstPct = item.firstSplitPercentage
                     ?: firstAmt.multiply(BigDecimal("100")).divide(total, 1, RoundingMode.HALF_UP)
                 val secondPct = BigDecimal("100").subtract(firstPct).max(BigDecimal.ZERO)
@@ -1250,6 +1231,31 @@ private fun ModernRecurringScheduleCard(
                 } else {
                     "${item.secondDayOfMonth ?: 15} ${shortSpanishMonth(item.secondMonthOfYear ?: 12)}"
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isSemiMonthly) "Total / mes" else "Total / año",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = totalCycleFormatted,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = FinanzaDisplayFontFamily,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = scheduleAmountColor
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier
@@ -1279,11 +1285,11 @@ private fun ModernRecurringScheduleCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ModernSplitSlotTile(
                         slotTitle = slot1Title,
@@ -1304,24 +1310,24 @@ private fun ModernRecurringScheduleCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Franja inferior: fecha programada (o fecha ejecutada si fue puntual completada) + cuenta + monto
+            // Franja compacta: izquierda (fecha + cuenta) | derecha (monto + periodo al mes / único)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(15.dp),
                 color = if (isCompletedOnce) Color(0xFFF0FDF6) else Color(0xFFF4F8FF),
                 border = BorderStroke(1.dp, if (isCompletedOnce) Color(0xFFD1FAE5) else Color(0xFFE5EEFB))
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 11.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
                             .background(
                                 if (isCompletedOnce) {
@@ -1338,18 +1344,18 @@ private fun ModernRecurringScheduleCard(
                             imageVector = if (isCompletedOnce) Icons.Rounded.CheckCircle else Icons.Rounded.CalendarMonth,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(9.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
                                 text = if (isCompletedOnce) {
-                                    "Aplicada el ${DateTimeUtils.formatLocalDate(item.nextExecutionDate)}"
+                                    "Aplicada ${DateTimeUtils.formatLocalDate(item.nextExecutionDate)}"
                                 } else {
                                     DateTimeUtils.formatLocalDate(item.nextExecutionDate)
                                 },
@@ -1357,7 +1363,9 @@ private fun ModernRecurringScheduleCard(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (isCompletedOnce) Color(0xFF065F46) else Color(0xFF061B4E),
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             if (item.active && countdownTag != null) {
                                 Surface(
@@ -1370,11 +1378,13 @@ private fun ModernRecurringScheduleCard(
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF0047BA),
+                                        maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.5.dp)
                                     )
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.height(1.dp))
                         Text(
                             text = item.accountName,
                             fontSize = 11.sp,
@@ -1383,22 +1393,33 @@ private fun ModernRecurringScheduleCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = nextAmountAnnotated,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = FinanzaDisplayFontFamily,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        maxLines = 1
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = nextAmountAnnotated,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = FinanzaDisplayFontFamily,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.3).sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = schedulePeriodLabel,
+                            fontSize = 10.5.sp,
+                            color = colors.textSecondary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
             if (isCompletedOnce) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Operación única completada · No volverá a ejecutarse.",
                     fontSize = 11.sp,
@@ -1406,13 +1427,13 @@ private fun ModernRecurringScheduleCard(
                     color = Color(0xFF059669)
                 )
             } else {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         SoftActionPill(
                             text = "Editar",
                             icon = Icons.Rounded.Edit,
@@ -2892,6 +2913,13 @@ private fun shortSpanishMonth(month: Int): String = when (month) {
     11 -> "Nov"
     12 -> "Dic"
     else -> month.toString()
+}
+
+internal fun formatScheduleAmountSubtitle(item: RecurringItem): String = when {
+    item.frequency == "ONCE" -> if (item.kind == "INCOME") "ingreso único" else "pago único"
+    item.frequency == "SEMI_MONTHLY" -> "próxima cuota"
+    item.frequency == "SEMI_ANNUAL" -> "próxima parte"
+    else -> formatUnitPeriod(item.frequency)
 }
 
 private fun formatUnitPeriod(frequency: String): String = when (frequency) {

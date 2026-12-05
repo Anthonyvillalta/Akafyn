@@ -1,11 +1,14 @@
 package com.finanza.presentation.transactions
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.finanza.core.common.AppResult
 import com.finanza.core.common.FinancialEventsBus
 import com.finanza.core.common.UiState
+import com.finanza.core.ocr.ParsedReceiptData
+import com.finanza.core.ocr.ReceiptOcrScanner
 import com.finanza.domain.model.Account
 import com.finanza.domain.model.Category
 import com.finanza.domain.model.PaymentMethod
@@ -41,6 +44,8 @@ data class QuickRegisterUiState(
     val paymentMethods: List<PaymentMethod> = emptyList(),
     val selectedPaymentMethodId: Short? = null,
     val receiptUri: Uri? = null,
+    val isScanningReceipt: Boolean = false,
+    val ocrBannerMessage: String? = null,
     val isSubmitting: Boolean = false,
     val isLoadingCatalogs: Boolean = true,
     val errorMessage: String? = null
@@ -145,6 +150,61 @@ class TransactionsViewModel @Inject constructor(
     fun selectCategory(id: Long) = _quickState.update { it.copy(selectedCategoryId = id, errorMessage = null) }
     fun selectPaymentMethod(id: Short?) = _quickState.update { it.copy(selectedPaymentMethodId = id) }
     fun setReceiptUri(uri: Uri?) = _quickState.update { it.copy(receiptUri = uri) }
+    fun clearOcrBanner() = _quickState.update { it.copy(ocrBannerMessage = null) }
+
+    fun scanReceiptImage(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            _quickState.update { it.copy(isScanningReceipt = true, receiptUri = uri, errorMessage = null) }
+            val result = ReceiptOcrScanner.scanUri(context, uri)
+            result.onSuccess { parsed ->
+                applyParsedReceipt(parsed, uri)
+            }.onFailure { err ->
+                _quickState.update {
+                    it.copy(
+                        isScanningReceipt = false,
+                        ocrBannerMessage = null,
+                        errorMessage = err.message ?: "No se pudo leer el comprobante; puedes llenar los datos manualmente"
+                    )
+                }
+            }
+        }
+    }
+
+    internal fun applyParsedReceipt(parsed: ParsedReceiptData, uri: Uri?) {
+        _quickState.update { state ->
+            val targetKind = parsed.kind
+            val matchedAccount = parsed.preferredAccountHint?.let { hint ->
+                state.accounts.firstOrNull { acc ->
+                    acc.name.contains(hint, ignoreCase = true) ||
+                        (acc.institutionName?.contains(hint, ignoreCase = true) == true)
+                }
+            } ?: state.accounts.firstOrNull { it.currency.equals(parsed.currency, ignoreCase = true) }
+
+            val flowCategories = state.allCategories.filter { it.flowType == targetKind }
+            val matchedCategory = parsed.suggestedCategoryHint?.let { hint ->
+                flowCategories.firstOrNull { it.name.contains(hint, ignoreCase = true) }
+            } ?: flowCategories.firstOrNull()
+
+            val banner = buildString {
+                append("Escaneado desde ${parsed.detectedSource}")
+                if (!parsed.amount.isNullOrBlank()) append(" · ${parsed.currency} ${parsed.amount}")
+                append(" · Revisa y confirma")
+            }
+
+            state.copy(
+                kind = targetKind,
+                amount = parsed.amount ?: state.amount,
+                description = parsed.description.ifBlank { state.description },
+                sourceOrMerchant = parsed.merchantOrCounterparty ?: state.sourceOrMerchant,
+                selectedAccountId = matchedAccount?.id ?: state.selectedAccountId,
+                selectedCategoryId = matchedCategory?.id ?: state.selectedCategoryId,
+                receiptUri = uri ?: state.receiptUri,
+                isScanningReceipt = false,
+                ocrBannerMessage = banner,
+                errorMessage = null
+            )
+        }
+    }
 
     fun submitQuickTransaction() {
         val state = _quickState.value
@@ -172,7 +232,8 @@ class TransactionsViewModel @Inject constructor(
                             description = "",
                             sourceOrMerchant = "",
                             notes = "",
-                            receiptUri = null
+                            receiptUri = null,
+                            ocrBannerMessage = null
                         )
                     }
                     _effects.emit(TransactionEffect.ShowMessage("Movimiento registrado correctamente"))

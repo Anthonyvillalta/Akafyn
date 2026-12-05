@@ -1,6 +1,7 @@
 package com.finanza.presentation.transactions
 
 import android.app.Activity
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -39,9 +40,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Savings
@@ -79,6 +82,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -122,10 +126,13 @@ fun QuickRegisterScreen(
     onBack: () -> Unit,
     onCreateAccountClick: () -> Unit,
     onShowMessage: suspend (String) -> Unit,
+    initialReceiptUri: Uri? = null,
+    onInitialReceiptConsumed: () -> Unit = {},
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val state by viewModel.quickState.collectAsStateWithLifecycle()
     val colors = FinanzaTheme.colors
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var hasClosed by remember { mutableStateOf(false) }
@@ -133,6 +140,21 @@ fun QuickRegisterScreen(
     val receiptPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri -> viewModel.setReceiptUri(uri) }
+
+    val ocrPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.scanReceiptImage(context, uri)
+        }
+    }
+
+    LaunchedEffect(initialReceiptUri, state.isLoadingCatalogs) {
+        if (initialReceiptUri != null && !state.isLoadingCatalogs) {
+            viewModel.scanReceiptImage(context, initialReceiptUri)
+            onInitialReceiptConsumed()
+        }
+    }
 
     val view = LocalView.current
     DisposableEffect(view) {
@@ -210,6 +232,74 @@ fun QuickRegisterScreen(
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Tarjeta inteligente OCR: leer captura de Yape / Plin / BCP / boleta en 1 toque
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(enabled = !state.isScanningReceipt) { ocrPicker.launch("image/*") },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFEEF5FF),
+                border = BorderStroke(1.dp, Color(0xFFBFD7FF))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(
+                                Brush.linearGradient(listOf(Color(0xFF02113B), Color(0xFF0047BA), Color(0xFF1F74E6)))
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (state.isScanningReceipt) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.DocumentScanner,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (state.isScanningReceipt) "Leyendo captura..." else "Escanear captura Yape / Plin / Boleta",
+                            fontFamily = FinanzaDisplayFontFamily,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF061B4E)
+                        )
+                        Text(
+                            text = state.ocrBannerMessage ?: "Detecta monto, comercio y categoría automáticamente",
+                            fontSize = 11.5.sp,
+                            color = if (state.ocrBannerMessage != null) Color(0xFF059669) else Color(0xFF52668A),
+                            fontWeight = if (state.ocrBannerMessage != null) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 2
+                        )
+                    }
+                    if (state.ocrBannerMessage != null) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFF059669),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
             val cardShape = RoundedCornerShape(26.dp)
             Surface(
                 modifier = Modifier
