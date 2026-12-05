@@ -31,7 +31,8 @@ data class FinanzaProperties(
 
     data class RateLimitProps(
         val authRequestsPerMinute: Long = 20,
-        val passwordResetRequestsPerMinute: Long = 5
+        val passwordResetRequestsPerMinute: Long = 5,
+        val exportRequestsPerMinute: Long = 12
     )
 
     data class MailProps(

@@ -1,5 +1,7 @@
 package com.finanza.common.response
 
+import com.finanza.config.RequestIdFilter
+import org.slf4j.MDC
 import org.springframework.data.domain.Page
 import java.time.Instant
 import java.util.UUID
@@ -13,7 +15,7 @@ data class ApiResponse<T>(
     val data: T? = null,
     val error: ApiError? = null,
     val timestamp: Instant = Instant.now(),
-    val traceId: String = UUID.randomUUID().toString().replace("-", "").take(16)
+    val traceId: String = MDC.get(RequestIdFilter.MDC_KEY) ?: UUID.randomUUID().toString().replace("-", "").take(16)
 ) {
     companion object {
         fun <T> ok(data: T, message: String = "Operación completada correctamente"): ApiResponse<T> =

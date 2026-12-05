@@ -61,6 +61,21 @@ interface TransactionRepository : JpaRepository<TransactionEntity, Long>, JpaSpe
     ): BigDecimal
 
     @Query(
+        "SELECT COALESCE(SUM(CASE WHEN tt.balanceSign > 0 THEN t.baseAmount WHEN tt.balanceSign < 0 THEN -t.baseAmount ELSE 0 END), 0) " +
+            "FROM TransactionEntity t, TransactionTypeEntity tt " +
+            "WHERE t.transactionTypeId = tt.id " +
+            "AND t.userId = :userId AND t.status = :status " +
+            "AND tt.code NOT IN (:excludedCodes) " +
+            "AND t.transactionDate >= :afterExclusive"
+    )
+    fun sumSignedNonTransferBaseAmountFrom(
+        userId: Long,
+        status: TransactionStatus,
+        excludedCodes: Collection<TransactionTypeCode>,
+        afterExclusive: Instant
+    ): BigDecimal
+
+    @Query(
         "SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t " +
             "WHERE t.userId = :userId AND t.status = :status " +
             "AND t.transactionTypeId = :expenseTypeId " +

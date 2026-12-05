@@ -30,4 +30,8 @@ interface NotificationRepository : JpaRepository<NotificationEntity, Long> {
     @Modifying
     @Query("UPDATE NotificationEntity n SET n.isRead = true, n.readAt = :now WHERE n.userId = :userId AND n.isRead = false")
     fun markAllAsRead(userId: Long, now: Instant): Int
+
+    @Modifying
+    @Query("DELETE FROM NotificationEntity n WHERE n.isRead = true AND n.createdAt < :cutoff")
+    fun deleteReadBefore(cutoff: Instant): Int
 }

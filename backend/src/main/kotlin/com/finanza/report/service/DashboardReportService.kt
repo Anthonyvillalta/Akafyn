@@ -96,12 +96,16 @@ class DashboardReportService(
                 userId, TransactionStatus.CONFIRMED, range.startInstant, range.endExclusiveInstant
             )
 
-        val allConfirmed = transactionRepository.findByUserIdAndStatusOrderByTransactionDateAscIdAsc(
-            userId, TransactionStatus.CONFIRMED
+        val changesAfterEndDate = transactionRepository.sumSignedNonTransferBaseAmountFrom(
+            userId = userId,
+            status = TransactionStatus.CONFIRMED,
+            excludedCodes = TRANSFER_CODES,
+            afterExclusive = range.endExclusiveInstant
         )
         val balanceEvolution = buildBalanceEvolution(
             currentTotalAccountsBalance = accountsSummary.totalBalanceInBaseCurrency,
-            allConfirmedTxs = allConfirmed,
+            periodConfirmedTxs = periodTxs,
+            changesAfterEndDate = changesAfterEndDate,
             typesById = typesById,
             startDate = range.startDate,
             endDate = range.endDate,
@@ -256,8 +260,11 @@ class DashboardReportService(
             .findByUserIdAndStatusAndTransactionDateGreaterThanEqualAndTransactionDateLessThanOrderByTransactionDateAscIdAsc(
                 userId, TransactionStatus.CONFIRMED, range.startInstant, range.endExclusiveInstant
             )
-        val allConfirmed = transactionRepository.findByUserIdAndStatusOrderByTransactionDateAscIdAsc(
-            userId, TransactionStatus.CONFIRMED
+        val changesAfterEndDate = transactionRepository.sumSignedNonTransferBaseAmountFrom(
+            userId = userId,
+            status = TransactionStatus.CONFIRMED,
+            excludedCodes = TRANSFER_CODES,
+            afterExclusive = range.endExclusiveInstant
         )
 
         val inflow = MoneyUtils.normalizeMoney(
@@ -269,7 +276,13 @@ class DashboardReportService(
 
         val comparison = buildPeriodComparison(periodTxs, incomeId, expenseId, range.startDate, range.endDate, zone)
         val evolution = buildBalanceEvolution(
-            accountsSummary.totalBalanceInBaseCurrency, allConfirmed, typesById, range.startDate, range.endDate, zone
+            currentTotalAccountsBalance = accountsSummary.totalBalanceInBaseCurrency,
+            periodConfirmedTxs = periodTxs,
+            changesAfterEndDate = changesAfterEndDate,
+            typesById = typesById,
+            startDate = range.startDate,
+            endDate = range.endDate,
+            zone = zone
         )
 
         return CashFlowReportDto(
@@ -351,27 +364,29 @@ class DashboardReportService(
         }
     }
 
-    private fun buildBalanceEvolution(
+    companion object {
+        private val TRANSFER_CODES = listOf(TransactionTypeCode.TRANSFER_IN, TransactionTypeCode.TRANSFER_OUT)
+    }
+
+    internal fun buildBalanceEvolution(
         currentTotalAccountsBalance: BigDecimal,
-        allConfirmedTxs: List<TransactionEntity>,
+        periodConfirmedTxs: List<TransactionEntity>,
+        changesAfterEndDate: BigDecimal,
         typesById: Map<Short, com.finanza.transaction.entity.TransactionTypeEntity>,
         startDate: LocalDate,
         endDate: LocalDate,
         zone: ZoneId
     ): List<BalancePointDto> {
         val dailySignedChanges = mutableMapOf<LocalDate, BigDecimal>()
-        var changesAfterEndDate = BigDecimal.ZERO
 
-        for (tx in allConfirmedTxs) {
+        for (tx in periodConfirmedTxs) {
             val type = typesById[tx.transactionTypeId] ?: continue
             // Las transferencias mueven dinero entre cuentas sin alterar el total consolidado en moneda base
             if (type.code == TransactionTypeCode.TRANSFER_IN || type.code == TransactionTypeCode.TRANSFER_OUT) continue
 
             val signed = tx.baseAmount.multiply(BigDecimal.valueOf(type.balanceSign.toLong()))
             val txDate = tx.transactionDate.atZone(zone).toLocalDate()
-            if (txDate.isAfter(endDate)) {
-                changesAfterEndDate = changesAfterEndDate.add(signed)
-            } else {
+            if (!txDate.isBefore(startDate) && !txDate.isAfter(endDate)) {
                 dailySignedChanges[txDate] = (dailySignedChanges[txDate] ?: BigDecimal.ZERO).add(signed)
             }
         }

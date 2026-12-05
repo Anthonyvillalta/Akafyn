@@ -37,6 +37,13 @@ interface RefreshTokenRepository : JpaRepository<RefreshTokenEntity, Long> {
             "WHERE r.userId = :userId AND r.deviceId = :deviceId AND r.revokedAt IS NULL"
     )
     fun revokeAllForDevice(userId: Long, deviceId: Long, now: Instant, reason: String): Int
+
+    @Modifying
+    @Query(
+        "DELETE FROM RefreshTokenEntity r " +
+            "WHERE r.expiresAt < :cutoff OR (r.revokedAt IS NOT NULL AND r.revokedAt < :cutoff)"
+    )
+    fun deleteExpiredOrRevokedBefore(cutoff: Instant): Int
 }
 
 interface PasswordResetCodeRepository : JpaRepository<PasswordResetCodeEntity, Long> {
@@ -48,4 +55,12 @@ interface PasswordResetCodeRepository : JpaRepository<PasswordResetCodeEntity, L
             "WHERE p.userId = :userId AND p.usedAt IS NULL AND p.revokedAt IS NULL"
     )
     fun revokeActiveCodesForUser(userId: Long, now: Instant): Int
+
+    @Modifying
+    @Query(
+        "DELETE FROM PasswordResetCodeEntity p " +
+            "WHERE p.expiresAt < :cutoff OR (p.usedAt IS NOT NULL AND p.usedAt < :cutoff) " +
+            "OR (p.revokedAt IS NOT NULL AND p.revokedAt < :cutoff)"
+    )
+    fun deleteExpiredOrFinishedBefore(cutoff: Instant): Int
 }

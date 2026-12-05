@@ -16,6 +16,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter
+import org.springframework.security.web.header.writers.StaticHeadersWriter
 import org.springframework.web.cors.CorsConfigurationSource
 
 /**
@@ -51,6 +53,16 @@ class SecurityConfig(
             .headers { headers ->
                 headers.frameOptions { it.deny() }
                 headers.contentTypeOptions { }
+                headers.httpStrictTransportSecurity {
+                    it.includeSubDomains(true)
+                    it.maxAgeInSeconds(31_536_000)
+                }
+                headers.referrerPolicy {
+                    it.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)
+                }
+                headers.addHeaderWriter(
+                    StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+                )
             }
             .authorizeHttpRequests { auth ->
                 auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
